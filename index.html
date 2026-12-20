@@ -253,12 +253,18 @@ footer a { color: var(--ink); }
   // The Milky Way: a band of faint dust and tiny stars across the sky, drawn once and turned slowly round the pole.
   let milky = null;
   function makeMilky() {
-    const D = Math.ceil(Math.hypot(W, H) * 1.3), m = document.createElement('canvas'); m.width = m.height = D;
-    const mg = m.getContext('2d'), cx = D / 2, cy = D / 2, band = D * .09;
+    // Long enough that its ends never come into view as it turns (a shorter one ended in a straight cut on
+    // tall phone screens), and only as tall as the band itself, to keep the picture small.
+    // Drawn smaller when that would be a huge picture (phones cap a canvas's size), then stretched.
+    const hyp = Math.hypot(W, H), band = hyp * 1.3 * .09, D = Math.ceil(hyp * 2.8), T = Math.ceil(band * 5);
+    const S = Math.min(1, Math.sqrt(12e6 / (D * T)));
+    const m = document.createElement('canvas'); m.width = Math.ceil(D * S); m.height = Math.ceil(T * S);
+    const mg = m.getContext('2d'), cx = D / 2, cy = T / 2, k = D / (hyp * 1.3);
+    mg.scale(S, S); m.full = [D, T];
     const across = () => { let v = 0; for (let i = 0; i < 4; i++) v += Math.random(); return (v / 4 - .5) * 2; };
     // Glowing dust: soft blobs along the band, brighter near its middle.
     mg.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 260 * k; i++) {
       const u = (Math.random() - .5) * D, o = across() * band * 1.4, rr = band * (.25 + Math.random() * .6);
       const gr = mg.createRadialGradient(cx + u, cy + o, 0, cx + u, cy + o, rr);
       const a = .022 * (1 - Math.abs(o) / (band * 1.6));
@@ -267,8 +273,8 @@ footer a { color: var(--ink); }
     }
     // The dark lane down the middle.
     mg.globalCompositeOperation = 'destination-out';
-    for (let i = 0; i < 90; i++) {
-      const u = (Math.random() - .5) * D, o = across() * band * .25 + Math.sin(u / D * 9) * band * .15, rr = band * (.12 + Math.random() * .2);
+    for (let i = 0; i < 90 * k; i++) {
+      const u = (Math.random() - .5) * D, o = across() * band * .25 + Math.sin(u / (D / k) * 9) * band * .15, rr = band * (.12 + Math.random() * .2);
       const gr = mg.createRadialGradient(cx + u, cy + o, 0, cx + u, cy + o, rr);
       gr.addColorStop(0, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
       mg.fillStyle = gr; mg.fillRect(cx + u - rr, cy + o - rr, rr * 2, rr * 2);
@@ -279,19 +285,19 @@ footer a { color: var(--ink); }
     for (let i = 0; i < D * 3; i++) {
       const u = (Math.random() - .5) * D, o = across() * band * 1.2;
       mg.fillStyle = `rgba(255,255,255,${.15 + Math.random() * .4})`;
-      mg.fillRect(cx + u, cy + o, .6 * r, .6 * r);
+      mg.fillRect(cx + u, cy + o, .6 * r / S, .6 * r / S);
     }
     milky = m;
   }
   function drawMilky() {
     if (!milky) makeMilky();
-    const D = milky.width;
+    const [D, T] = milky.full;
     g.save();
     // The pole off the upper right; the band slants across the sky and turns about it, a full turn in some twenty minutes.
     g.translate(W * .85, -H * .15);
     g.rotate(-.75 + t * .005);
     g.translate(-W * .35, H * .45);
-    g.drawImage(milky, -D / 2, -D / 2);
+    g.drawImage(milky, -D / 2, -T / 2, D, T);
     g.restore();
   }
   function drawStars() {
